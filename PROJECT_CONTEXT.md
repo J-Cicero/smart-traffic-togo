@@ -22,6 +22,10 @@ Environnement : Windows, PowerShell, Python 3.12, .venv à la racine. Dépôt Gi
 - Mesure = comptes par classe et par voie sur une période, avec horodatage, durée, confiance et version du modèle. C'est l'entrée du calcul de durée. La vision la produira plus tard.
 - Caméras : une caméra et un équipement Edge sont rattachés à un carrefour. Une ZoneComptage relie une caméra et une voie entrante. L'adresse du flux vidéo n'est jamais écrite dans un fichier : seulement le nom d'une variable d'environnement.
 - Calcul de durée : fonction pure, formule initiale simple (délai de démarrage + temps de passage × file pondérée, bornée). Toute formule doit être validée en simulation contre les temps fixes avant d'être retenue. Aucune formule n'est définitive.
+- `regulation` est du Python pur : aucun import de `fastapi`, `sqlalchemy`, `pydantic`, ni de `app/core` ; il n'importe d'`app/intersection` que `entities`.
+- Le temps est un entier de secondes passé en paramètre (`maintenant_s`), jamais lu dans une horloge système.
+- `tout_rouge_s` peut valoir 0 (passage direct : le groupe qui finit son jaune passe au rouge à l'instant où le suivant passe au vert) ; la valeur reste à décider avec les autorités.
+- `avancer()` fait au plus une transition par appel : l'appelant rappelle tant que l'état change, ce qui interdit de sauter un jaune ou un tout-rouge.
 
 ## Architecture
 Monolithe modulaire FastAPI, Python 3.12, un seul dépôt.
@@ -50,7 +54,7 @@ Identifiants : les entités utilisent des identifiants str (id_intersection, id_
 - [x] T2 charger un carrefour depuis un JSON et le valider
 - [x] T3 phases et conflits
 - [x] T3b persistance et CRUD de intersection, branche, voie (par tracking_id)
-- [ ] T4 machine à états des feux
+- [x] T4 machine à états des feux
 - [ ] T5 bornes de durée
 - [ ] T6 plan classique
 - [ ] T7 modes adaptatif / classique

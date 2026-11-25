@@ -21,6 +21,7 @@ dev = [
     "pytest>=8.0.0",
     "httpx>=0.27.0",
     "import-linter>=2.0",
+    "hypothesis>=6.100.0",
 ]
 
 [tool.setuptools.packages.find]
@@ -86,6 +87,35 @@ forbidden_modules = [
     "sqlalchemy",
 ]
 allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Isolation de app.regulation"
+type = "forbidden"
+source_modules = [
+    "app.regulation",
+]
+forbidden_modules = [
+    "fastapi",
+    "sqlalchemy",
+    "pydantic",
+    "app.core",
+    "app.intersection.models",
+    "app.intersection.repository",
+    "app.intersection.schemas",
+    "app.intersection.controller",
+    "app.intersection.service",
+    "app.intersection.validator",
+]
+
+[[tool.importlinter.contracts]]
+name = "Interdiction d'import de app.regulation par app.intersection"
+type = "forbidden"
+source_modules = [
+    "app.intersection",
+]
+forbidden_modules = [
+    "app.regulation",
+]
 
 
 

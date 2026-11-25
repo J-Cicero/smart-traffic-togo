@@ -1,0 +1,115 @@
+"""Entités métier du module regulation (dataclasses figées, Python pur)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+
+from app.regulation.exceptions import ErreurConfigurationRegulation
+
+
+def _valider_entier_strict(valeur: object, nom_champ: str) -> int:
+    """Vérifie qu'une valeur est un entier strict (booléen refusé)."""
+    if isinstance(valeur, bool) or not isinstance(valeur, int):
+        raise ErreurConfigurationRegulation(
+            f"Le champ '{nom_champ}' doit être un entier (reçu: {valeur!r})."
+        )
+    return valeur
+
+
+def _valider_chaine_non_vide(valeur: object, nom_champ: str) -> str:
+    """Vérifie qu'une valeur est une chaîne de caractères non vide après strip."""
+    if not isinstance(valeur, str) or not valeur.strip():
+        raise ErreurConfigurationRegulation(
+            f"Le champ '{nom_champ}' doit être une chaîne non vide."
+        )
+    return valeur
+
+
+class EtatSignal(str, Enum):
+    """États réglementaires d'un feu de signalisation."""
+
+    VERT = "VERT"
+    JAUNE = "JAUNE"
+    TOUT_ROUGE = "TOUT_ROUGE"
+    ROUGE = "ROUGE"
+
+
+_ETAPES_CARREFOUR_VALIDES = frozenset(
+    {EtatSignal.VERT, EtatSignal.JAUNE, EtatSignal.TOUT_ROUGE}
+)
+
+
+@dataclass(frozen=True, slots=True)
+class ParametresSecurite:
+    """Paramètres de temporisation et de sécurité d'un carrefour."""
+
+    vert_min_s: int
+    vert_max_s: int
+    jaune_s: int
+    tout_rouge_s: int
+
+    def __post_init__(self) -> None:
+        vert_min = _valider_entier_strict(self.vert_min_s, "vert_min_s")
+        vert_max = _valider_entier_strict(self.vert_max_s, "vert_max_s")
+        jaune = _valider_entier_strict(self.jaune_s, "jaune_s")
+        tout_rouge = _valider_entier_strict(self.tout_rouge_s, "tout_rouge_s")
+
+        if vert_min < 1:
+            raise ErreurConfigurationRegulation(
+                f"vert_min_s doit être >= 1 (reçu: {vert_min})."
+            )
+        if vert_max < vert_min:
+            raise ErreurConfigurationRegulation(
+                f"vert_max_s ({vert_max}) doit être >= vert_min_s ({vert_min})."
+            )
+        if jaune < 1:
+            raise ErreurConfigurationRegulation(
+                f"jaune_s doit être >= 1 (reçu: {jaune})."
+            )
+        if tout_rouge < 0:
+            raise ErreurConfigurationRegulation(
+                f"tout_rouge_s doit être >= 0 (reçu: {tout_rouge})."
+            )
+
+
+@dataclass(frozen=True, slots=True)
+class EtatCarrefour:
+    """Instantané immuable de l'état courant du cycle des feux d'un carrefour."""
+
+    id_intersection: str
+    id_phase_courante: str
+    etape: EtatSignal
+    debut_etape_s: int
+    fin_etape_s: int
+
+    def __post_init__(self) -> None:
+        _valider_chaine_non_vide(self.id_intersection, "id_intersection")
+        _valider_chaine_non_vide(self.id_phase_courante, "id_phase_courante")
+
+        if not isinstance(self.etape, EtatSignal) or self.etape not in _ETAPES_CARREFOUR_VALIDES:
+            raise ErreurConfigurationRegulation(
+                f"L'étape d'un EtatCarrefour doit être VERT, JAUNE ou TOUT_ROUGE (reçu: {self.etape!r})."
+            )
+
+        debut = _valider_entier_strict(self.debut_etape_s, "debut_etape_s")
+        fin = _valider_entier_strict(self.fin_etape_s, "fin_etape_s")
+        if fin <= debut:
+            raise ErreurConfigurationRegulation(
+                f"fin_etape_s ({fin}) doit être strictement supérieur à debut_etape_s ({debut})."
+            )
+
+
+@dataclass(frozen=True, slots=True)
+class SignalBranche:
+    """État de signalisation exposé pour une branche donnée."""
+
+    id_branche: str
+    etat: EtatSignal
+
+    def __post_init__(self) -> None:
+        _valider_chaine_non_vide(self.id_branche, "id_branche")
+        if not isinstance(self.etat, EtatSignal):
+            raise ErreurConfigurationRegulation(
+                f"etat doit être une instance de EtatSignal (reçu: {self.etat!r})."
+            )
