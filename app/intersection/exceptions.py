@@ -26,3 +26,15 @@ class ErreurValidationIntersection(ErreurIntersectionBase):
 
 class ErreurChargementCarrefour(ErreurIntersectionBase):
     """Levée en cas d'erreur de lecture, parsing ou structure d'un fichier de carrefour."""
+
+
+class EntiteNonTrouveeErreur(ErreurIntersectionBase):
+    """Levée lorsqu'une entité recherchée par son tracking_id n'existe pas (404)."""
+
+
+class ConflitDonneesErreur(ErreurIntersectionBase):
+    """Levée en cas de collision d'identifiant ou de contrainte d'intégrité (409)."""
+
+
+class SuppressionImpossibleErreur(ErreurIntersectionBase):
+    """Levée lorsqu'une suppression d'entité créerait des références orphelines (409)."""

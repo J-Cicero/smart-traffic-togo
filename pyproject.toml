@@ -12,6 +12,8 @@ dependencies = [
     "fastapi>=0.110.0",
     "uvicorn>=0.28.0",
     "pydantic-settings>=2.2.0",
+    "sqlalchemy>=2.0.0",
+    "alembic>=1.13.0",
 ]
 
 [project.optional-dependencies]
@@ -52,5 +54,38 @@ forbidden_modules = [
     "sqlalchemy",
     "pydantic",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Couches architecturales du module intersection"
+type = "layers"
+layers = [
+    "app.intersection.controller : app.intersection.schemas",
+    "app.intersection.service",
+    "app.intersection.repository",
+    "app.intersection.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "Interdiction FastAPI dans service et repository"
+type = "forbidden"
+source_modules = [
+    "app.intersection.service",
+    "app.intersection.repository",
+]
+forbidden_modules = [
+    "fastapi",
+]
+
+[[tool.importlinter.contracts]]
+name = "Interdiction SQLAlchemy dans service"
+type = "forbidden"
+source_modules = [
+    "app.intersection.service",
+]
+forbidden_modules = [
+    "sqlalchemy",
+]
+allow_indirect_imports = true
+
 
 

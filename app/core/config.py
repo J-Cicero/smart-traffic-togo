@@ -15,6 +15,7 @@ class Settings(BaseSettings):
 
     nom_application: str = "Traffic Togo"
     environnement: Literal["dev", "test", "prod"] = "dev"
+    database_url: str = "sqlite:///./traffic_togo.db"
 
     @field_validator("nom_application")
     @classmethod

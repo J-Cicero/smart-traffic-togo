@@ -32,3 +32,13 @@ def test_traffic_environnement_lu_depuis_env(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setenv("TRAFFIC_ENVIRONNEMENT", "test")
     settings = charger_configuration()
     assert settings.environnement == "test"
+
+
+def test_traffic_database_url_par_defaut_et_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("TRAFFIC_DATABASE_URL", raising=False)
+    settings_defaut = charger_configuration()
+    assert settings_defaut.database_url == "sqlite:///./traffic_togo.db"
+
+    monkeypatch.setenv("TRAFFIC_DATABASE_URL", "sqlite:///./test_custom.db")
+    settings_custom = charger_configuration()
+    assert settings_custom.database_url == "sqlite:///./test_custom.db"

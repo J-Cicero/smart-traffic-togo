@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 from pathlib import Path
+from uuid import UUID
 
 from app.intersection.entities import (
     Branche,
@@ -15,10 +16,25 @@ from app.intersection.entities import (
     Voie,
 )
 from app.intersection.exceptions import (
+    ConflitDonneesErreur,
+    EntiteNonTrouveeErreur,
     ErreurChargementCarrefour,
     ErreurValidationIntersection,
+    SuppressionImpossibleErreur,
 )
-from app.intersection.validator import valider_intersection
+from app.intersection.repository import (
+    BrancheRepository,
+    IntersectionRepository,
+    VoieRepository,
+)
+from app.intersection.validator import (
+    RapportValidationIntersection,
+    ValidateurIntersection,
+    est_angle_valide,
+    est_position_voie_valide,
+    normaliser_chaine,
+    valider_intersection,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -254,3 +270,268 @@ def charger_carrefour(chemin: Path) -> CarrefourCharge:
         phases=phases_tuple,
         conflits=conflits_tuple,
     )
+
+
+class IntersectionService:
+    """Service métier pour la gestion CRUD et la validation des intersections, branches et voies."""
+
+    def __init__(
+        self,
+        repo_intersection: IntersectionRepository,
+        repo_branche: BrancheRepository,
+        repo_voie: VoieRepository,
+    ) -> None:
+        self._repo_intersection = repo_intersection
+        self._repo_branche = repo_branche
+        self._repo_voie = repo_voie
+
+    # -------------------------------------------------------------------------
+    # Intersections
+    # -------------------------------------------------------------------------
+
+    def creer_intersection(self, nom: str, description: str = "") -> Intersection:
+        nom_nettoye = normaliser_chaine(nom)
+        if not nom_nettoye:
+            raise ErreurValidationIntersection("Le nom de l'intersection ne peut pas être vide.")
+        return self._repo_intersection.creer(nom=nom_nettoye, description=description or "")
+
+    def obtenir_intersection(self, tracking_id: UUID) -> Intersection:
+        inter = self._repo_intersection.trouver_par_tracking_id(tracking_id)
+        if inter is None:
+            raise EntiteNonTrouveeErreur(f"Intersection '{tracking_id}' introuvable.")
+        return inter
+
+    def lister_intersections(
+        self,
+        nom: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[Intersection]:
+        return self._repo_intersection.lister(nom=nom, limit=limit, offset=offset)
+
+    def modifier_intersection(
+        self,
+        tracking_id: UUID,
+        nom: str | None = None,
+        description: str | None = None,
+    ) -> Intersection:
+        self.obtenir_intersection(tracking_id)
+        nom_nettoye = None
+        if nom is not None:
+            nom_nettoye = normaliser_chaine(nom)
+            if not nom_nettoye:
+                raise ErreurValidationIntersection("Le nom de l'intersection ne peut pas être vide.")
+        maj = self._repo_intersection.mettre_a_jour(
+            tracking_id=tracking_id,
+            nom=nom_nettoye,
+            description=description,
+        )
+        if maj is None:
+            raise EntiteNonTrouveeErreur(f"Intersection '{tracking_id}' introuvable.")
+        return maj
+
+    def supprimer_intersection(self, tracking_id: UUID) -> None:
+        self.obtenir_intersection(tracking_id)
+        nb_branches = self._repo_intersection.compter_branches(tracking_id)
+        if nb_branches > 0:
+            raise SuppressionImpossibleErreur(
+                f"Impossible de supprimer l'intersection '{tracking_id}': {nb_branches} branche(s) rattachée(s)."
+            )
+        self._repo_intersection.supprimer(tracking_id)
+
+    # -------------------------------------------------------------------------
+    # Branches
+    # -------------------------------------------------------------------------
+
+    def creer_branche(
+        self,
+        intersection_tracking_id: UUID,
+        nom: str,
+        angle_degres: float,
+    ) -> Branche:
+        self.obtenir_intersection(intersection_tracking_id)
+        nom_nettoye = normaliser_chaine(nom)
+        if not nom_nettoye:
+            raise ErreurValidationIntersection("Le nom de la branche ne peut pas être vide.")
+        if not est_angle_valide(angle_degres):
+            raise ErreurValidationIntersection("L'angle de la branche doit être un nombre fini compris entre 0 et 360 degrés.")
+        return self._repo_branche.creer(
+            intersection_tracking_id=intersection_tracking_id,
+            nom=nom_nettoye,
+            angle_degres=float(angle_degres),
+        )
+
+    def obtenir_branche(self, tracking_id: UUID) -> Branche:
+        branche = self._repo_branche.trouver_par_tracking_id(tracking_id)
+        if branche is None:
+            raise EntiteNonTrouveeErreur(f"Branche '{tracking_id}' introuvable.")
+        return branche
+
+    def lister_branches_par_intersection(
+        self,
+        intersection_tracking_id: UUID,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[Branche]:
+        self.obtenir_intersection(intersection_tracking_id)
+        return self._repo_branche.lister_par_intersection(
+            intersection_tracking_id=intersection_tracking_id,
+            limit=limit,
+            offset=offset,
+        )
+
+    def modifier_branche(
+        self,
+        tracking_id: UUID,
+        nom: str | None = None,
+        angle_degres: float | None = None,
+    ) -> Branche:
+        self.obtenir_branche(tracking_id)
+        nom_nettoye = None
+        if nom is not None:
+            nom_nettoye = normaliser_chaine(nom)
+            if not nom_nettoye:
+                raise ErreurValidationIntersection("Le nom de la branche ne peut pas être vide.")
+        if angle_degres is not None:
+            if not est_angle_valide(angle_degres):
+                raise ErreurValidationIntersection("L'angle de la branche doit être un nombre fini compris entre 0 et 360 degrés.")
+            angle_degres = float(angle_degres)
+
+        maj = self._repo_branche.mettre_a_jour(
+            tracking_id=tracking_id,
+            nom=nom_nettoye,
+            angle_degres=angle_degres,
+        )
+        if maj is None:
+            raise EntiteNonTrouveeErreur(f"Branche '{tracking_id}' introuvable.")
+        return maj
+
+    def supprimer_branche(self, tracking_id: UUID) -> None:
+        self.obtenir_branche(tracking_id)
+        nb_voies = self._repo_branche.compter_voies(tracking_id)
+        if nb_voies > 0:
+            raise SuppressionImpossibleErreur(
+                f"Impossible de supprimer la branche '{tracking_id}': {nb_voies} voie(s) rattachée(s)."
+            )
+        self._repo_branche.supprimer(tracking_id)
+
+    # -------------------------------------------------------------------------
+    # Voies
+    # -------------------------------------------------------------------------
+
+    def creer_voie(
+        self,
+        branche_tracking_id: UUID,
+        nom: str,
+        direction: DirectionVoie,
+        position: int,
+    ) -> Voie:
+        self.obtenir_branche(branche_tracking_id)
+        nom_nettoye = normaliser_chaine(nom)
+        if not nom_nettoye:
+            raise ErreurValidationIntersection("Le nom de la voie ne peut pas être vide.")
+        if not isinstance(direction, DirectionVoie):
+            raise ErreurValidationIntersection(f"Direction de voie invalide: {direction}")
+        if not est_position_voie_valide(position):
+            raise ErreurValidationIntersection("La position de la voie doit être un entier >= 1.")
+        return self._repo_voie.creer(
+            branche_tracking_id=branche_tracking_id,
+            nom=nom_nettoye,
+            direction=direction,
+            position=position,
+        )
+
+    def obtenir_voie(self, tracking_id: UUID) -> Voie:
+        voie = self._repo_voie.trouver_par_tracking_id(tracking_id)
+        if voie is None:
+            raise EntiteNonTrouveeErreur(f"Voie '{tracking_id}' introuvable.")
+        return voie
+
+    def lister_voies_par_branche(
+        self,
+        branche_tracking_id: UUID,
+        direction: DirectionVoie | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[Voie]:
+        self.obtenir_branche(branche_tracking_id)
+        return self._repo_voie.lister_par_branche(
+            branche_tracking_id=branche_tracking_id,
+            direction=direction,
+            limit=limit,
+            offset=offset,
+        )
+
+    def lister_voies_par_intersection(
+        self,
+        intersection_tracking_id: UUID,
+        direction: DirectionVoie | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[Voie]:
+        self.obtenir_intersection(intersection_tracking_id)
+        return self._repo_voie.lister_par_intersection(
+            intersection_tracking_id=intersection_tracking_id,
+            direction=direction,
+            limit=limit,
+            offset=offset,
+        )
+
+    def modifier_voie(
+        self,
+        tracking_id: UUID,
+        nom: str | None = None,
+        direction: DirectionVoie | None = None,
+        position: int | None = None,
+    ) -> Voie:
+        self.obtenir_voie(tracking_id)
+        nom_nettoye = None
+        if nom is not None:
+            nom_nettoye = normaliser_chaine(nom)
+            if not nom_nettoye:
+                raise ErreurValidationIntersection("Le nom de la voie ne peut pas être vide.")
+        if direction is not None and not isinstance(direction, DirectionVoie):
+            raise ErreurValidationIntersection(f"Direction de voie invalide: {direction}")
+        if position is not None and not est_position_voie_valide(position):
+            raise ErreurValidationIntersection("La position de la voie doit être un entier >= 1.")
+
+        maj = self._repo_voie.mettre_a_jour(
+            tracking_id=tracking_id,
+            nom=nom_nettoye,
+            direction=direction,
+            position=position,
+        )
+        if maj is None:
+            raise EntiteNonTrouveeErreur(f"Voie '{tracking_id}' introuvable.")
+        return maj
+
+    def supprimer_voie(self, tracking_id: UUID) -> None:
+        self.obtenir_voie(tracking_id)
+        self._repo_voie.supprimer(tracking_id)
+
+    # -------------------------------------------------------------------------
+    # Validation
+    # -------------------------------------------------------------------------
+
+    def valider_carrefour(
+        self,
+        intersection_tracking_id: UUID,
+    ) -> RapportValidationIntersection:
+        inter = self.obtenir_intersection(intersection_tracking_id)
+        branches = self._repo_branche.lister_par_intersection(
+            intersection_tracking_id=intersection_tracking_id,
+            limit=None,
+            offset=0,
+        )
+        voies = self._repo_voie.lister_par_intersection(
+            intersection_tracking_id=intersection_tracking_id,
+            limit=None,
+            offset=0,
+        )
+        return ValidateurIntersection().valider(
+            intersection=inter,
+            branches=branches,
+            voies=voies,
+            phases=None,
+            conflits=None,
+        )

@@ -38,11 +38,18 @@ Fichiers par module (créés seulement quand ils servent) : entities.py (objets 
 Dépendances : controller → service → repository → models. entities.py et validator.py n'importent ni FastAPI, ni SQLAlchemy, ni Pydantic. Un module n'importe d'un autre que ses entities et son service. regulation et intelligence sont du Python pur. Aucune relation ORM OneToMany ou ManyToMany, aucune collection d'entités dans une entité : les liens sont des références par identifiant.
 Identifiants : les entités utilisent des identifiants str (id_intersection, id_branche, id_voie). À la persistance, models.py portera un id entier interne et un tracking_id UUID, et repository.py fera la conversion. L'API n'expose que le tracking_id.
 
+## Persistance et Base de données
+- SQLAlchemy 2.x et Alembic pour les migrations.
+- URL de base de données lue dans Settings (variable TRAFFIC_DATABASE_URL, valeur par défaut sqlite:///./traffic_togo.db, fichier *.db ignoré par git).
+- Tests exécutés en SQLite en mémoire.
+- Code portable vers PostgreSQL (aucun type propre à SQLite), PRAGMA foreign_keys=ON activé à chaque connexion SQLite.
+- API sans authentification jusqu'au module iam (usage local seulement, jamais exposée sur un réseau).
+
 ## Ordre de réalisation
 - [x] T1 squelette FastAPI /health, config, pytest, import-linter
 - [x] T2 charger un carrefour depuis un JSON et le valider
 - [x] T3 phases et conflits
-- [ ] T3b persistance et CRUD de intersection, branche, voie (par tracking_id)
+- [x] T3b persistance et CRUD de intersection, branche, voie (par tracking_id)
 - [ ] T4 machine à états des feux
 - [ ] T5 bornes de durée
 - [ ] T6 plan classique

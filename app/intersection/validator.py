@@ -67,6 +67,12 @@ def _est_position_voie_valide(position: object) -> TypeGuard[int]:
     )
 
 
+# Fonctions de validation publiques partagées avec le service
+normaliser_chaine = _normaliser_chaine
+est_angle_valide = _est_angle_valide
+est_position_voie_valide = _est_position_voie_valide
+
+
 class GraviteValidation(str, Enum):
     """Gravité d'une anomalie relevée sur une intersection."""
 
