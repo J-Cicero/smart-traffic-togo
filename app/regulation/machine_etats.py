@@ -15,6 +15,7 @@ from app.regulation.exceptions import (
     ErreurConfigurationRegulation,
     ErreurTransitionRegulation,
 )
+from app.regulation.securite import ControleSecurite
 
 
 def _est_sequence_objets(valeur: object) -> bool:
@@ -27,43 +28,10 @@ def _est_entier_strict(valeur: object) -> bool:
     return isinstance(valeur, int) and not isinstance(valeur, bool)
 
 
-def _normaliser_conflits(conflits: Sequence[ConflitBranches]) -> frozenset[tuple[str, str]]:
-    """Valide les conflits et retourne l'ensemble symétrique des paires en conflit."""
-    if not _est_sequence_objets(conflits):
-        raise ErreurConfigurationRegulation(
-            "Le paramètre 'conflits' doit être une séquence d'instances de ConflitBranches."
-        )
-
-    paires: set[tuple[str, str]] = set()
-    for idx, conflit in enumerate(conflits):
-        if not isinstance(conflit, ConflitBranches):
-            raise ErreurConfigurationRegulation(
-                f"conflits[{idx}] doit être une instance de ConflitBranches."
-            )
-        if not isinstance(conflit.id_branche_a, str) or not conflit.id_branche_a.strip():
-            raise ErreurConfigurationRegulation(
-                f"conflits[{idx}].id_branche_a doit être une chaîne non vide."
-            )
-        if not isinstance(conflit.id_branche_b, str) or not conflit.id_branche_b.strip():
-            raise ErreurConfigurationRegulation(
-                f"conflits[{idx}].id_branche_b doit être une chaîne non vide."
-            )
-        a = conflit.id_branche_a.strip()
-        b = conflit.id_branche_b.strip()
-        if a == b:
-            raise ErreurConfigurationRegulation(
-                f"conflits[{idx}] ne peut pas référencer deux fois la branche '{a}'."
-            )
-        paires.add((a, b))
-        paires.add((b, a))
-
-    return frozenset(paires)
-
-
 def _valider_et_trier_phases(
     id_intersection: str,
     phases: Sequence[Phase],
-    paires_en_conflit: frozenset[tuple[str, str]],
+    controle_securite: ControleSecurite,
 ) -> tuple[Phase, ...]:
     """Valide les phases (dont la défense en profondeur contre les conflits) et les trie par ordre."""
     if not _est_sequence_objets(phases):
@@ -128,13 +96,12 @@ def _valider_et_trier_phases(
             branches_vues.add(b_propre)
             branches_propres.append(b_propre)
 
-        for i in range(len(branches_propres)):
-            for j in range(i + 1, len(branches_propres)):
-                paire = (branches_propres[i], branches_propres[j])
-                if paire in paires_en_conflit:
-                    raise ErreurConfigurationRegulation(
-                        f"La phase '{id_phase}' contient deux branches en conflit : '{paire[0]}' et '{paire[1]}'."
-                    )
+        paires_conflit = controle_securite.paires_en_conflit(tuple(branches_propres))
+        if paires_conflit:
+            paire = paires_conflit[0]
+            raise ErreurConfigurationRegulation(
+                f"La phase '{id_phase}' contient deux branches en conflit : '{paire[0]}' et '{paire[1]}'."
+            )
 
         phases_normalisees.append(
             Phase(
@@ -172,13 +139,18 @@ class MachineEtats:
                 "parametres doit être une instance de ParametresSecurite."
             )
 
+        if not _est_sequence_objets(conflits):
+            raise ErreurConfigurationRegulation(
+                "Le paramètre 'conflits' doit être une séquence d'instances de ConflitBranches."
+            )
+
         self._id_intersection = id_intersection.strip()
         self._parametres = parametres
-        paires_en_conflit = _normaliser_conflits(conflits)
+        controle_securite = ControleSecurite(parametres, tuple(conflits))
         self._phases = _valider_et_trier_phases(
             id_intersection=self._id_intersection,
             phases=phases,
-            paires_en_conflit=paires_en_conflit,
+            controle_securite=controle_securite,
         )
         self._index_par_id_phase = {
             phase.id_phase: idx for idx, phase in enumerate(self._phases)

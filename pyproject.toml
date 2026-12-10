@@ -31,7 +31,7 @@ include = ["app*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-norecursedirs = ["_legacy", ".venv", ".git"]
+norecursedirs = ["_legacy", ".venv", ".git", ".hypothesis"]
 
 [tool.importlinter]
 root_package = "app"

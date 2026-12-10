@@ -113,3 +113,36 @@ class SignalBranche:
             raise ErreurConfigurationRegulation(
                 f"etat doit être une instance de EtatSignal (reçu: {self.etat!r})."
             )
+
+
+class MotifBornage(str, Enum):
+    """Motif expliquant si et pourquoi une durée proposée a été bornée."""
+
+    AUCUN = "AUCUN"
+    TROP_COURTE = "TROP_COURTE"
+    TROP_LONGUE = "TROP_LONGUE"
+
+
+@dataclass(frozen=True, slots=True)
+class ResultatBornage:
+    """Résultat immuable et traçable du bornage d'une durée de vert proposée."""
+
+    duree_appliquee_s: int
+    borne: bool
+    motif: MotifBornage
+
+    def __post_init__(self) -> None:
+        _valider_entier_strict(self.duree_appliquee_s, "duree_appliquee_s")
+        if not isinstance(self.borne, bool):
+            raise ErreurConfigurationRegulation(
+                f"Le champ 'borne' doit être un booléen (reçu: {self.borne!r})."
+            )
+        if not isinstance(self.motif, MotifBornage):
+            raise ErreurConfigurationRegulation(
+                f"Le champ 'motif' doit être une instance de MotifBornage (reçu: {self.motif!r})."
+            )
+        attendu_borne = self.motif != MotifBornage.AUCUN
+        if self.borne is not attendu_borne:
+            raise ErreurConfigurationRegulation(
+                f"Incohérence entre borne={self.borne} et motif={self.motif.value}."
+            )

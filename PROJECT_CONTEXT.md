@@ -26,6 +26,7 @@ Environnement : Windows, PowerShell, Python 3.12, .venv à la racine. Dépôt Gi
 - Le temps est un entier de secondes passé en paramètre (`maintenant_s`), jamais lu dans une horloge système.
 - `tout_rouge_s` peut valoir 0 (passage direct : le groupe qui finit son jaune passe au rouge à l'instant où le suivant passe au vert) ; la valeur reste à décider avec les autorités.
 - `avancer()` fait au plus une transition par appel : l'appelant rappelle tant que l'état change, ce qui interdit de sauter un jaune ou un tout-rouge.
+- Une durée proposée valide est ramenée dans `[vert_min_s, vert_max_s]` et le bornage est tracé ; une durée invalide n'est jamais corrigée en silence : elle lève `ErreurPropositionInvalide` ; un nombre décimal est arrondi avec `math.floor(x + 0.5)` (pas `round()`, pour éviter l'arrondi bancaire), l'arrondi n'est pas un bornage.
 
 ## Architecture
 Monolithe modulaire FastAPI, Python 3.12, un seul dépôt.
@@ -55,7 +56,7 @@ Identifiants : les entités utilisent des identifiants str (id_intersection, id_
 - [x] T3 phases et conflits
 - [x] T3b persistance et CRUD de intersection, branche, voie (par tracking_id)
 - [x] T4 machine à états des feux
-- [ ] T5 bornes de durée
+- [x] T5 bornes de durée
 - [ ] T6 plan classique
 - [ ] T7 modes adaptatif / classique
 - [ ] T8 contrat Mesure
@@ -76,6 +77,9 @@ Identifiants : les entités utilisent des identifiants str (id_intersection, id_
 9. Compte rendu final : fichiers créés, modifiés, déplacés ; commandes exécutées avec leur sortie réelle copiée ; nombre de tests ; ce qui n'est pas fait ou reste incertain ; explication simple de chaque choix.
 10. À la fin de chaque tâche réussie (pytest -q et lint-imports passent) : git add -A ; vérifier avec git status qu'aucun .venv, __pycache__ ni .pytest_cache n'est ajouté ; commit « Tn : <titre> » ; git push origin restart ; copier la sortie du push dans le compte rendu. Si le push échoue, le dire clairement : ne jamais écrire que c'est poussé sans preuve. Ne jamais faire de force push.
 11. Environnement Windows, PowerShell : ne pas utiliser grep, tree ni export ; utiliser Select-String, Get-ChildItem, $env:PATH et .\.venv\Scripts\python.exe. Si une commande n'existe pas, le dire au lieu de la simuler.
+12. Pré-vérification avant toute tâche : afficher branche, git status, pytest -q et lint-imports et les comparer aux chiffres de référence du prompt ; s'arrêter si un chiffre diffère.
+13. Conditions d'arrêt : s'arrêter et demander, sans improviser, si une signature ou un nom diffère de la spécification, si un test existant doit être modifié, si un contrat import-linter doit être modifié ou contourné, si une dépendance non prévue est nécessaire, ou si un fichier non demandé doit être créé.
+14. Compte rendu au format fixe : (1) pré-vérification ; (2) fichiers créés, modifiés, déplacés ; (3) écarts par rapport à la spécification (« aucun » si aucun) ; (4) sorties réelles de pytest -q, lint-imports, git status, git log --oneline -n 3 ; (5) tableau des mutations : mutation | test qui échoue | restauré ; (6) ce qui n'est pas fait ou incertain ; (7) sortie réelle du push.
 
 ## Hors périmètre actuel
 IAM, supervision, vision, territoire, piétons, priorité bus, ondes vertes, apprentissage par renforcement.

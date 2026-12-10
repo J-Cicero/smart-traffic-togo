@@ -13,3 +13,7 @@ class ErreurConfigurationRegulation(ErreurRegulation):
 
 class ErreurTransitionRegulation(ErreurRegulation):
     """Levée lorsqu'une transition demandée sur l'état du carrefour est invalide."""
+
+
+class ErreurPropositionInvalide(ErreurRegulation):
+    """Levée lorsqu'une durée proposée est invalide (type, NaN, infini ou négative)."""
