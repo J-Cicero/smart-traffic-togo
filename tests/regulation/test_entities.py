@@ -7,9 +7,11 @@ from dataclasses import FrozenInstanceError
 import pytest
 
 from app.regulation.entities import (
+    DureePlanPhase,
     EtatCarrefour,
     EtatSignal,
     ParametresSecurite,
+    PlanClassique,
     SignalBranche,
 )
 from app.regulation.exceptions import ErreurConfigurationRegulation
@@ -151,3 +153,58 @@ def test_signal_branche_valide_invalide_et_immuable() -> None:
 
     with pytest.raises(ErreurConfigurationRegulation):
         SignalBranche(id_branche="br_nord", etat="VERT")  # type: ignore[arg-type]
+
+
+def test_plan_classique_valide_et_immuable() -> None:
+    plan = PlanClassique(id_plan="plan_1", id_intersection="int_1", nom="Plan nominal")
+    assert plan.id_plan == "plan_1"
+    assert plan.id_intersection == "int_1"
+    assert plan.nom == "Plan nominal"
+
+    with pytest.raises(FrozenInstanceError):
+        plan.nom = "Autre"  # type: ignore[misc]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"id_plan": "", "id_intersection": "int_1", "nom": "Plan"},
+        {"id_plan": "   ", "id_intersection": "int_1", "nom": "Plan"},
+        {"id_plan": None, "id_intersection": "int_1", "nom": "Plan"},
+        {"id_plan": 5, "id_intersection": "int_1", "nom": "Plan"},
+        {"id_plan": "plan_1", "id_intersection": "", "nom": "Plan"},
+        {"id_plan": "plan_1", "id_intersection": "int_1", "nom": "   "},
+        {"id_plan": "plan_1", "id_intersection": "int_1", "nom": 5},
+    ],
+)
+def test_plan_classique_invalide_leve_erreur_configuration(kwargs: dict[str, object]) -> None:
+    with pytest.raises(ErreurConfigurationRegulation):
+        PlanClassique(**kwargs)  # type: ignore[arg-type]
+
+
+def test_duree_plan_phase_valide_et_immuable() -> None:
+    duree = DureePlanPhase(id_plan="plan_1", id_phase="ph_a", duree_vert_s=35)
+    assert duree.id_plan == "plan_1"
+    assert duree.id_phase == "ph_a"
+    assert duree.duree_vert_s == 35
+
+    with pytest.raises(FrozenInstanceError):
+        duree.duree_vert_s = 40  # type: ignore[misc]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"id_plan": "plan_1", "id_phase": "ph_a", "duree_vert_s": 0},
+        {"id_plan": "plan_1", "id_phase": "ph_a", "duree_vert_s": -1},
+        {"id_plan": "plan_1", "id_phase": "ph_a", "duree_vert_s": True},
+        {"id_plan": "plan_1", "id_phase": "ph_a", "duree_vert_s": False},
+        {"id_plan": "plan_1", "id_phase": "ph_a", "duree_vert_s": 35.0},
+        {"id_plan": "plan_1", "id_phase": "ph_a", "duree_vert_s": "35"},
+        {"id_plan": "plan_1", "id_phase": "", "duree_vert_s": 35},
+        {"id_plan": "", "id_phase": "ph_a", "duree_vert_s": 35},
+    ],
+)
+def test_duree_plan_phase_invalide_leve_erreur_configuration(kwargs: dict[str, object]) -> None:
+    with pytest.raises(ErreurConfigurationRegulation):
+        DureePlanPhase(**kwargs)  # type: ignore[arg-type]

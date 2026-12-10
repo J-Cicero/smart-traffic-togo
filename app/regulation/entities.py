@@ -146,3 +146,35 @@ class ResultatBornage:
             raise ErreurConfigurationRegulation(
                 f"Incohérence entre borne={self.borne} et motif={self.motif.value}."
             )
+
+
+@dataclass(frozen=True, slots=True)
+class PlanClassique:
+    """Identité d'un plan à temps fixes rattaché à une intersection."""
+
+    id_plan: str
+    id_intersection: str
+    nom: str
+
+    def __post_init__(self) -> None:
+        _valider_chaine_non_vide(self.id_plan, "id_plan")
+        _valider_chaine_non_vide(self.id_intersection, "id_intersection")
+        _valider_chaine_non_vide(self.nom, "nom")
+
+
+@dataclass(frozen=True, slots=True)
+class DureePlanPhase:
+    """Durée de vert fixe attribuée à une phase dans un plan classique."""
+
+    id_plan: str
+    id_phase: str
+    duree_vert_s: int
+
+    def __post_init__(self) -> None:
+        _valider_chaine_non_vide(self.id_plan, "id_plan")
+        _valider_chaine_non_vide(self.id_phase, "id_phase")
+        duree = _valider_entier_strict(self.duree_vert_s, "duree_vert_s")
+        if duree < 1:
+            raise ErreurConfigurationRegulation(
+                f"duree_vert_s doit être >= 1 (reçu: {duree})."
+            )

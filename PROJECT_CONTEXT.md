@@ -27,6 +27,7 @@ Environnement : Windows, PowerShell, Python 3.12, .venv à la racine. Dépôt Gi
 - `tout_rouge_s` peut valoir 0 (passage direct : le groupe qui finit son jaune passe au rouge à l'instant où le suivant passe au vert) ; la valeur reste à décider avec les autorités.
 - `avancer()` fait au plus une transition par appel : l'appelant rappelle tant que l'état change, ce qui interdit de sauter un jaune ou un tout-rouge.
 - Une durée proposée valide est ramenée dans `[vert_min_s, vert_max_s]` et le bornage est tracé ; une durée invalide n'est jamais corrigée en silence : elle lève `ErreurPropositionInvalide` ; un nombre décimal est arrondi avec `math.floor(x + 0.5)` (pas `round()`, pour éviter l'arrondi bancaire), l'arrondi n'est pas un bornage.
+- Le plan classique donne une durée de vert fixe par phase ; chaque durée est un entier dans `[vert_min_s, vert_max_s]` ; durée d'un cycle = somme des verts + nombre_de_phases × (`jaune_s` + `tout_rouge_s`) ; un seul plan par carrefour en V0 (plans par plage horaire reportés) ; le chargement depuis un fichier est reporté à T7.
 
 ## Architecture
 Monolithe modulaire FastAPI, Python 3.12, un seul dépôt.
@@ -57,7 +58,7 @@ Identifiants : les entités utilisent des identifiants str (id_intersection, id_
 - [x] T3b persistance et CRUD de intersection, branche, voie (par tracking_id)
 - [x] T4 machine à états des feux
 - [x] T5 bornes de durée
-- [ ] T6 plan classique
+- [x] T6 plan classique
 - [ ] T7 modes adaptatif / classique
 - [ ] T8 contrat Mesure
 - [ ] T8b catalogue des équipements, caméras et zones
