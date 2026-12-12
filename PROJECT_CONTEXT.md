@@ -32,6 +32,10 @@ Environnement : Windows, PowerShell, Python 3.12, .venv à la racine. Dépôt Gi
 - Le carrefour démarre en mode `CLASSIQUE` ; le retour à `ADAPTATIF` exige `cycles_valides_requis` fins de cycle consécutives sans aucun diagnostic de problème ; le passage en `CLASSIQUE` est immédiat dans le superviseur.
 - Priorité des raisons de bascule, de la plus forte à la plus faible : `DEMANDE_OPERATEUR`, `PANNE_CALCUL`, `MESURE_ABSENTE`, `MESURE_INVALIDE`, `MESURE_PERIMEE`.
 - La raison de bascule est conservée tant que le mode reste `CLASSIQUE` et vaut `None` une fois `ADAPTATIF` (et au démarrage).
+- Le mode ne change jamais la phase en cours : il détermine seulement la durée du prochain `VERT` ; un repli en `CLASSIQUE` s'applique donc au plus tard au prochain `VERT` (latence maximale : fin du vert en cours + jaune + tout-rouge).
+- En mode `ADAPTATIF`, une proposition absente (`None`) ou invalide pour un nouveau `VERT` bascule le carrefour en `CLASSIQUE` avec la raison `PANNE_CALCUL`, et ce `VERT` utilise la durée du plan classique.
+- En mode `CLASSIQUE`, la proposition est ignorée et non validée.
+- Chaque démarrage de `VERT` produit exactement une `DecisionRegulation`.
 
 ## Architecture
 Monolithe modulaire FastAPI, Python 3.12, un seul dépôt.
@@ -64,6 +68,7 @@ Identifiants : les entités utilisent des identifiants str (id_intersection, id_
 - [x] T5 bornes de durée
 - [x] T6 plan classique
 - [x] T7 superviseur de modes
+- [x] T7b contrôleur de carrefour
 - [ ] T8 contrat Mesure
 - [ ] T8b catalogue des équipements, caméras et zones
 - [ ] T9 simulateur de trafic synthétique

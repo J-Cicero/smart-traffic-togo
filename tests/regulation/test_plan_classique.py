@@ -442,3 +442,27 @@ def test_proprietes_plan_classique_en_simulation(
     # P4 : retour à la première phase au début du cycle suivant
     assert trace[cycle_s] == (phases_triees[0].id_phase, EtatSignal.VERT)
     assert plan.id_phase_suivante(phases_triees[-1].id_phase) == phases_triees[0].id_phase
+
+
+def test_id_phase_initiale_2_phases() -> None:
+    plan_ordre = ExecutionPlanClassique(PLAN_TEST, DUREES_2_PHASES, PHASES_2, PARAMS_TEST)
+    plan_desordre = ExecutionPlanClassique(
+        PLAN_TEST,
+        tuple(reversed(DUREES_2_PHASES)),
+        (PHASES_2[1], PHASES_2[0]),
+        PARAMS_TEST,
+    )
+    assert plan_ordre.id_phase_initiale() == "ph_nord_sud"
+    assert plan_desordre.id_phase_initiale() == "ph_nord_sud"
+
+
+def test_id_phase_initiale_4_phases() -> None:
+    plan_ordre = ExecutionPlanClassique(PLAN_TEST, DUREES_4_PHASES, PHASES_4, PARAMS_TEST)
+    plan_desordre = ExecutionPlanClassique(
+        PLAN_TEST,
+        tuple(reversed(DUREES_4_PHASES)),
+        tuple(reversed(PHASES_4)),
+        PARAMS_TEST,
+    )
+    assert plan_ordre.id_phase_initiale() == "ph_nord"
+    assert plan_desordre.id_phase_initiale() == "ph_nord"

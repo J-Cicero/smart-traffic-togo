@@ -269,3 +269,82 @@ class EtatModes:
                 raise ErreurConfigurationRegulation(
                     "En mode ADAPTATIF, raison doit valoir None et cycles_valides doit valoir 0."
                 )
+
+
+class SourceDuree(str, Enum):
+    """Origine de la durée de vert appliquée lors d'une décision de régulation."""
+
+    PLAN_CLASSIQUE = "PLAN_CLASSIQUE"
+    PROPOSITION = "PROPOSITION"
+
+
+@dataclass(frozen=True, slots=True)
+class DecisionRegulation:
+    """Journal immuable d'une décision de durée prise au démarrage d'un VERT."""
+
+    id_intersection: str
+    id_phase: str
+    instant_s: int
+    mode: ModeFonctionnement
+    source: SourceDuree
+    duree_appliquee_s: int
+    motif_bornage: MotifBornage
+    raison_classique: RaisonBascule | None
+
+    def __post_init__(self) -> None:
+        _valider_chaine_non_vide(self.id_intersection, "id_intersection")
+        _valider_chaine_non_vide(self.id_phase, "id_phase")
+        instant = _valider_entier_strict(self.instant_s, "instant_s")
+        if instant < 0:
+            raise ErreurConfigurationRegulation(
+                f"instant_s doit être >= 0 (reçu: {instant})."
+            )
+        if not isinstance(self.mode, ModeFonctionnement):
+            raise ErreurConfigurationRegulation(
+                f"mode doit être une instance de ModeFonctionnement (reçu: {self.mode!r})."
+            )
+        if not isinstance(self.source, SourceDuree):
+            raise ErreurConfigurationRegulation(
+                f"source doit être une instance de SourceDuree (reçu: {self.source!r})."
+            )
+        duree = _valider_entier_strict(self.duree_appliquee_s, "duree_appliquee_s")
+        if duree < 1:
+            raise ErreurConfigurationRegulation(
+                f"duree_appliquee_s doit être >= 1 (reçu: {duree})."
+            )
+        if not isinstance(self.motif_bornage, MotifBornage):
+            raise ErreurConfigurationRegulation(
+                f"motif_bornage doit être une instance de MotifBornage (reçu: {self.motif_bornage!r})."
+            )
+        if self.raison_classique is not None and not isinstance(self.raison_classique, RaisonBascule):
+            raise ErreurConfigurationRegulation(
+                f"raison_classique doit être une instance de RaisonBascule ou None (reçu: {self.raison_classique!r})."
+            )
+        if self.mode == ModeFonctionnement.ADAPTATIF:
+            if self.source != SourceDuree.PROPOSITION or self.raison_classique is not None:
+                raise ErreurConfigurationRegulation(
+                    "En mode ADAPTATIF, source doit valoir PROPOSITION et raison_classique doit valoir None."
+                )
+        else:
+            if self.source != SourceDuree.PLAN_CLASSIQUE or self.motif_bornage != MotifBornage.AUCUN:
+                raise ErreurConfigurationRegulation(
+                    "En mode CLASSIQUE, source doit valoir PLAN_CLASSIQUE et motif_bornage doit valoir AUCUN."
+                )
+
+
+@dataclass(frozen=True, slots=True)
+class EtatControleur:
+    """État composite immuable du contrôleur de carrefour."""
+
+    etat_carrefour: EtatCarrefour
+    etat_modes: EtatModes
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.etat_carrefour, EtatCarrefour):
+            raise ErreurConfigurationRegulation(
+                "etat_carrefour doit être une instance de EtatCarrefour."
+            )
+        if not isinstance(self.etat_modes, EtatModes):
+            raise ErreurConfigurationRegulation(
+                "etat_modes doit être une instance de EtatModes."
+            )

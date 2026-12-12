@@ -184,6 +184,10 @@ class ExecutionPlanClassique:
         """Retourne la durée de vert de la phase d'ordre le plus petit."""
         return self._durees_par_id_phase[self._ordre_ids_phases[0]]
 
+    def id_phase_initiale(self) -> str:
+        """Retourne l'identifiant de la phase d'ordre le plus petit."""
+        return self._ordre_ids_phases[0]
+
     def duree_cycle_s(self) -> int:
         """Retourne la durée totale d'un cycle complet en secondes."""
         somme_verts = sum(
