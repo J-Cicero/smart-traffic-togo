@@ -178,3 +178,94 @@ class DureePlanPhase:
             raise ErreurConfigurationRegulation(
                 f"duree_vert_s doit être >= 1 (reçu: {duree})."
             )
+
+
+class ModeFonctionnement(str, Enum):
+    """Mode de régulation actif d'un carrefour."""
+
+    ADAPTATIF = "ADAPTATIF"
+    CLASSIQUE = "CLASSIQUE"
+
+
+class RaisonBascule(str, Enum):
+    """Raison ayant maintenu ou fait basculer le carrefour en mode CLASSIQUE."""
+
+    DEMANDE_OPERATEUR = "DEMANDE_OPERATEUR"
+    PANNE_CALCUL = "PANNE_CALCUL"
+    MESURE_ABSENTE = "MESURE_ABSENTE"
+    MESURE_INVALIDE = "MESURE_INVALIDE"
+    MESURE_PERIMEE = "MESURE_PERIMEE"
+
+
+@dataclass(frozen=True, slots=True)
+class SanteEntrees:
+    """Résumé de l'état des mesures et du module de calcul fourni à regulation."""
+
+    age_mesure_s: int | None
+    mesure_valide: bool
+    calcul_operationnel: bool
+
+    def __post_init__(self) -> None:
+        if self.age_mesure_s is not None:
+            age = _valider_entier_strict(self.age_mesure_s, "age_mesure_s")
+            if age < 0:
+                raise ErreurConfigurationRegulation(
+                    f"age_mesure_s doit être >= 0 ou None (reçu: {age})."
+                )
+        if not isinstance(self.mesure_valide, bool):
+            raise ErreurConfigurationRegulation(
+                f"mesure_valide doit être un booléen (reçu: {self.mesure_valide!r})."
+            )
+        if not isinstance(self.calcul_operationnel, bool):
+            raise ErreurConfigurationRegulation(
+                f"calcul_operationnel doit être un booléen (reçu: {self.calcul_operationnel!r})."
+            )
+
+
+@dataclass(frozen=True, slots=True)
+class ParametresModes:
+    """Seuils de surveillance et de retour au mode ADAPTATIF."""
+
+    age_max_mesure_s: int
+    cycles_valides_requis: int
+
+    def __post_init__(self) -> None:
+        age_max = _valider_entier_strict(self.age_max_mesure_s, "age_max_mesure_s")
+        if age_max < 1:
+            raise ErreurConfigurationRegulation(
+                f"age_max_mesure_s doit être >= 1 (reçu: {age_max})."
+            )
+        cycles = _valider_entier_strict(self.cycles_valides_requis, "cycles_valides_requis")
+        if cycles < 1:
+            raise ErreurConfigurationRegulation(
+                f"cycles_valides_requis doit être >= 1 (reçu: {cycles})."
+            )
+
+
+@dataclass(frozen=True, slots=True)
+class EtatModes:
+    """Instantané immuable du mode de fonctionnement courant et de sa progression."""
+
+    mode: ModeFonctionnement
+    raison: RaisonBascule | None
+    cycles_valides: int
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.mode, ModeFonctionnement):
+            raise ErreurConfigurationRegulation(
+                f"mode doit être une instance de ModeFonctionnement (reçu: {self.mode!r})."
+            )
+        if self.raison is not None and not isinstance(self.raison, RaisonBascule):
+            raise ErreurConfigurationRegulation(
+                f"raison doit être une instance de RaisonBascule ou None (reçu: {self.raison!r})."
+            )
+        cycles = _valider_entier_strict(self.cycles_valides, "cycles_valides")
+        if cycles < 0:
+            raise ErreurConfigurationRegulation(
+                f"cycles_valides doit être >= 0 (reçu: {cycles})."
+            )
+        if self.mode == ModeFonctionnement.ADAPTATIF:
+            if self.raison is not None or cycles != 0:
+                raise ErreurConfigurationRegulation(
+                    "En mode ADAPTATIF, raison doit valoir None et cycles_valides doit valoir 0."
+                )
