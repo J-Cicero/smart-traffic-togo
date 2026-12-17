@@ -36,6 +36,12 @@ Environnement : Windows, PowerShell, Python 3.12, .venv à la racine. Dépôt Gi
 - En mode `ADAPTATIF`, une proposition absente (`None`) ou invalide pour un nouveau `VERT` bascule le carrefour en `CLASSIQUE` avec la raison `PANNE_CALCUL`, et ce `VERT` utilise la durée du plan classique.
 - En mode `CLASSIQUE`, la proposition est ignorée et non validée.
 - Chaque démarrage de `VERT` produit exactement une `DecisionRegulation`.
+- `observation` n'importe rien de `app.regulation` ni de `app.core` ; seule importation autorisée depuis `app.intersection` : `entities`. L'orchestrateur convertit `ResumeMesures` en `SanteEntrees` de `regulation` (`age_mesure_s = age_max_s`, `mesure_valide = toutes_fiables`).
+- Le temps d'une mesure est `horodatage_s`, entier de secondes sur la même horloge que `maintenant_s` ; la conversion depuis une date est faite par l'adaptateur (`edge`).
+- Une mesure est complète : exactement 6 comptages, un par classe, avec des zéros explicites.
+- `PARAMETRES_CLASSES_PROVISOIRES` : valeurs INVENTÉES pour le développement, `calibre=False`, jamais présentées comme mesurées ; à remplacer par des mesures de terrain.
+- Formules v1 (provisoires, à valider en simulation) : `file_ponderee` = somme de `nombre_en_file × temps_passage` ; `temps_ecoulement` = 0 s'il n'y a aucune file, sinon le plus grand délai de démarrage parmi les classes présentes en file + `file_ponderee`.
+- Une mesure datée du futur n'est pas fiable ; le seuil de confiance est inclusif (`confiance >= seuil`) ; par voie, c'est la dernière mesure qui compte.
 
 ## Architecture
 Monolithe modulaire FastAPI, Python 3.12, un seul dépôt.
@@ -69,7 +75,7 @@ Identifiants : les entités utilisent des identifiants str (id_intersection, id_
 - [x] T6 plan classique
 - [x] T7 superviseur de modes
 - [x] T7b contrôleur de carrefour
-- [ ] T8 contrat Mesure
+- [x] T8 contrat Mesure
 - [ ] T8b catalogue des équipements, caméras et zones
 - [ ] T9 simulateur de trafic synthétique
 - [ ] T10 calcul de durée v1

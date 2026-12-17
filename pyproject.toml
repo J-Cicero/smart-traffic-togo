@@ -117,5 +117,39 @@ forbidden_modules = [
     "app.regulation",
 ]
 
+[[tool.importlinter.contracts]]
+name = "Isolation de app.observation"
+type = "forbidden"
+source_modules = [
+    "app.observation",
+]
+forbidden_modules = [
+    "fastapi",
+    "sqlalchemy",
+    "pydantic",
+    "pydantic_settings",
+    "starlette",
+    "app.core",
+    "app.regulation",
+    "app.intersection.validator",
+    "app.intersection.service",
+    "app.intersection.models",
+    "app.intersection.repository",
+    "app.intersection.schemas",
+    "app.intersection.controller",
+    "app.intersection.exceptions",
+]
+
+[[tool.importlinter.contracts]]
+name = "Interdiction d'import de app.observation par app.intersection et app.regulation"
+type = "forbidden"
+source_modules = [
+    "app.intersection",
+    "app.regulation",
+]
+forbidden_modules = [
+    "app.observation",
+]
+
 
 
